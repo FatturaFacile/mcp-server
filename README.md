@@ -123,7 +123,7 @@ examples/             # client usage examples
 
 | Repository                                                        | Relation                                               |
 | :---------------------------------------------------------------- | :----------------------------------------------------- |
-| [`web-api`](https://github.com/FatturaFacile/web-api)             | The Laravel API this server calls                      |
+| [`web-api`](https://github.com/FatturaFacile/web-api)             | The PHP API this server calls                          |
 | [`openapi-sdk`](https://github.com/FatturaFacile/openapi-sdk)     | OpenAPI specification and client SDKs for the same API |
 | [`integrations`](https://github.com/FatturaFacile/integrations)   | Connectors to third-party platforms                    |
 | [`FatturaFacile`](https://github.com/FatturaFacile/FatturaFacile) | Organization overview and repository map               |
