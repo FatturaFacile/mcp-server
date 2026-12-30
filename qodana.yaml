@@ -22,5 +22,5 @@ failureConditions:
     low: 150
 
   testCoverageThresholds:
-    fresh: 80
-    total: 75
+    fresh: 90
+    total: 90
