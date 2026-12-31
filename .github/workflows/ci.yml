@@ -42,7 +42,7 @@ jobs:
         run: pnpm run lint
 
       - name: Run unit & contract tests with coverage
-        run: pnpm test -- --coverage
+        run: pnpm run test:coverage
 
   build:
     needs: validate
