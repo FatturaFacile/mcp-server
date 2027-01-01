@@ -42,5 +42,5 @@ export function isRetryableError(err: unknown): boolean {
     return false;
   }
   const { statusCode = 500 } = err;
-  return statusCode < 400 || statusCode >= 500;
+  return statusCode >= 500;
 }

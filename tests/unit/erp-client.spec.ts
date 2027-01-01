@@ -51,13 +51,40 @@ describe('ErpSdkClient responses', () => {
     await expect(client.command({ method: 'DELETE', endpoint })).resolves.toBeUndefined();
   });
 
-  it('rejects a successful status carrying a body that is not JSON', async () => {
+  it('command accepts a 200 with a text body', async () => {
+    stubErp(() => textResponse('OK'));
+
+    await expect(client.command({ method: 'POST', endpoint })).resolves.toBeUndefined();
+  });
+
+  it('rejects a body that is not JSON with the real status and a fixed message', async () => {
     stubErp(() => textResponse('<html>maintenance</html>'));
 
-    await expect(client.request({ endpoint })).rejects.toBeInstanceOf(ErpIntegrationError);
-    await expect(client.command({ method: 'POST', endpoint })).rejects.toMatchObject({
-      method: 'POST',
+    const failure = await client.request({ endpoint }).catch((err: unknown) => err);
+
+    expect(failure).toBeInstanceOf(ErpIntegrationError);
+    expect(failure).toMatchObject({
+      message: 'ERP API returned a body that is not JSON',
+      statusCode: 200,
+      endpoint,
+      method: 'GET',
     });
+    expect(JSON.stringify(failure)).not.toContain('maintenance');
+  });
+
+  it('fails a read but not a command when a successful body cannot be read', async () => {
+    stubErp(() => {
+      const response = textResponse('lost');
+      vi.spyOn(response, 'text').mockRejectedValue(new Error('socket closed'));
+      return response;
+    });
+
+    await expect(client.request({ endpoint })).rejects.toMatchObject({
+      message: `ERP Connection error on ${endpoint}: socket closed`,
+      statusCode: 500,
+      method: 'GET',
+    });
+    await expect(client.command({ method: 'POST', endpoint })).resolves.toBeUndefined();
   });
 
   it.each([

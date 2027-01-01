@@ -84,6 +84,19 @@ describe('Tool retry policy', () => {
     expect(erp.requests).toHaveLength(1);
   });
 
+  it('does not retry a read answered with a body that is not JSON', async () => {
+    const erp = erpFake.stubErp(() => erpFake.textResponse('<html></html>'));
+
+    const result = await getCustomer.execute({ id: 'c1' }, createContext());
+
+    expect(result.error).toEqual({
+      code: 'ERP_INTEGRATION_ERROR',
+      message: 'ERP API returned a body that is not JSON',
+      details: { statusCode: 200, endpoint: '/api/v1/customers/c1' },
+    });
+    expect(erp.requests).toHaveLength(1);
+  });
+
   it('recovers when a retried read succeeds', async () => {
     let attempts = 0;
     erpFake.stubErp((request) =>
