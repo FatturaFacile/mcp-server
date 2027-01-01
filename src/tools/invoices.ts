@@ -123,7 +123,7 @@ export class CreateInvoiceTool extends BaseTool<
 
 export class SendInvoiceTool extends BaseTool<
   { invoiceId: string; recipientEmail?: string },
-  { success: boolean; id: string; recipient: string }
+  { success: boolean; id: string; recipient?: string }
 > {
   public override readonly metadata: ToolMetadata = {
     name: 'send_invoice',
@@ -140,7 +140,7 @@ export class SendInvoiceTool extends BaseTool<
   protected override async handle(
     input: { invoiceId: string; recipientEmail?: string },
     context: ExecutionContext,
-  ): Promise<{ success: boolean; id: string; recipient: string }> {
+  ): Promise<{ success: boolean; id: string; recipient?: string }> {
     return InvoiceService.send(input.invoiceId, input.recipientEmail, context);
   }
 }

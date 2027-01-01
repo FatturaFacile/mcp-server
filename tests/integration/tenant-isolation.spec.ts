@@ -1,8 +1,9 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { cacheManager } from '../../src/cache/redis.js';
 import { CustomerService } from '../../src/services/customer.service.js';
 import { ExecutionContext } from '../../src/types/context.js';
 import { RbacPermissionContext } from '../../src/permissions/rbac.js';
+import { stubErp } from '../helpers/fake-erp.js';
 
 describe('Multi-Tenant Isolation & Zero Leakage Verification', () => {
   const createTestContext = (tenantId: string, companyId: string): ExecutionContext => ({
@@ -30,6 +31,10 @@ describe('Multi-Tenant Isolation & Zero Leakage Verification', () => {
     permissions: new RbacPermissionContext('OrganizationAdministrator'),
   });
 
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it('guarantees complete cache isolation between different tenants', async () => {
     const tenantA = 'tenant_enterprise_a';
     const tenantB = 'tenant_enterprise_b';
@@ -49,6 +54,7 @@ describe('Multi-Tenant Isolation & Zero Leakage Verification', () => {
   });
 
   it('enforces tenant context propagation when fetching domain entities', async () => {
+    const erp = stubErp();
     const ctxA = createTestContext('tenant_corp_1', 'comp_1');
     const ctxB = createTestContext('tenant_corp_2', 'comp_2');
 
@@ -58,5 +64,11 @@ describe('Multi-Tenant Isolation & Zero Leakage Verification', () => {
     expect(customerA.id).toBeDefined();
     expect(customerB.id).toBeDefined();
     expect(customerA.id).not.toBe(customerB.id);
+    expect(
+      erp.requests.map((request) => [request.body?.name, request.headers['X-Tenant-ID']]),
+    ).toEqual([
+      ['Alpha Tenant Customer', ctxA.tenant.tenantId],
+      ['Beta Tenant Customer', ctxB.tenant.tenantId],
+    ]);
   });
 });

@@ -24,57 +24,24 @@ export interface TaskDto {
 
 export class ProjectService {
   public static async listProjects(
-    status?: string,
-    context?: ExecutionContext,
+    status: string | undefined,
+    context: ExecutionContext,
   ): Promise<ProjectDto[]> {
-    if (context) {
-      const client = SdkClientFactory.getClient(context);
-      try {
-        return await client.request<ProjectDto[]>({
-          endpoint: '/api/v1/projects',
-          queryParams: { status },
-        });
-      } catch {
-        // fallback
-      }
-    }
-    return [
-      {
-        id: 'proj_1',
-        name: 'Integrazione ERP AI Gateway',
-        code: 'PRJ-AI-01',
-        customerId: 'cust_101',
-        customerName: 'Acme Corporation S.r.l.',
-        budget: 25000,
-        spent: 12000,
-        status: 'active',
-      },
-    ];
+    const client = SdkClientFactory.getClient(context);
+    return client.request<ProjectDto[]>({
+      endpoint: '/api/v1/projects',
+      queryParams: { status },
+    });
   }
 
   public static async listTasks(
-    projectId?: string,
-    context?: ExecutionContext,
+    projectId: string | undefined,
+    context: ExecutionContext,
   ): Promise<TaskDto[]> {
-    if (context) {
-      const client = SdkClientFactory.getClient(context);
-      try {
-        return await client.request<TaskDto[]>({
-          endpoint: '/api/v1/tasks',
-          queryParams: { projectId },
-        });
-      } catch {
-        // fallback
-      }
-    }
-    return [
-      {
-        id: 'task_1',
-        projectId: projectId ?? 'proj_1',
-        title: 'Verifica Endpoint SDI & Fatturazione Elettronica',
-        status: 'in_progress',
-        dueDate: '2026-03-31',
-      },
-    ];
+    const client = SdkClientFactory.getClient(context);
+    return client.request<TaskDto[]>({
+      endpoint: '/api/v1/tasks',
+      queryParams: { projectId },
+    });
   }
 }

@@ -1,18 +1,49 @@
 import { ExecutionContext } from '../types/context.js';
 import { config } from '../config/environment.js';
-import { ErpIntegrationError } from '../errors/erp.js';
+import { ErpHttpMethod, ErpIntegrationError } from '../errors/erp.js';
 
 export interface ErpRequestOptions {
-  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  method?: ErpHttpMethod;
   endpoint: string;
   queryParams?: Record<string, string | number | boolean | undefined>;
   body?: unknown;
+}
+
+interface ErpExchange {
+  readonly status: number;
+  readonly data: unknown;
+}
+
+function parseErrorBody(text: string): unknown {
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return text;
+  }
 }
 
 export class ErpSdkClient {
   constructor(private readonly context: ExecutionContext) {}
 
   public async request<T>(options: ErpRequestOptions): Promise<T> {
+    const { status, data } = await this.exchange(options);
+    if (data === undefined) {
+      throw new ErpIntegrationError(
+        `ERP API returned an empty body on ${options.endpoint}`,
+        status,
+        options.endpoint,
+        undefined,
+        options.method ?? 'GET',
+      );
+    }
+    return data as T;
+  }
+
+  public async command(options: ErpRequestOptions): Promise<void> {
+    await this.exchange(options);
+  }
+
+  private async exchange(options: ErpRequestOptions): Promise<ErpExchange> {
     const { method = 'GET', endpoint, queryParams, body } = options;
 
     const url = new URL(endpoint, config.FATTURA_FACILE_API_URL);
@@ -34,8 +65,6 @@ export class ErpSdkClient {
     };
 
     try {
-      // In production, delegates to @fatturafacile/openapi-sdk client
-      // In offline/mock test execution or direct fetch:
       const response = await fetch(url.toString(), {
         method,
         headers,
@@ -43,21 +72,18 @@ export class ErpSdkClient {
       });
 
       if (!response.ok) {
-        let errBody: unknown;
-        try {
-          errBody = await response.json();
-        } catch {
-          errBody = await response.text();
-        }
+        const errorText = await response.text().catch(() => '');
         throw new ErpIntegrationError(
           `ERP API request failed with status ${response.status}`,
           response.status,
           endpoint,
-          { responseBody: errBody },
+          { responseBody: parseErrorBody(errorText) },
+          method,
         );
       }
 
-      return (await response.json()) as T;
+      const text = await response.text();
+      return { status: response.status, data: text ? (JSON.parse(text) as unknown) : undefined };
     } catch (err: unknown) {
       if (err instanceof ErpIntegrationError) {
         throw err;
@@ -66,6 +92,8 @@ export class ErpSdkClient {
         `ERP Connection error on ${endpoint}: ${err instanceof Error ? err.message : String(err)}`,
         500,
         endpoint,
+        undefined,
+        method,
       );
     }
   }

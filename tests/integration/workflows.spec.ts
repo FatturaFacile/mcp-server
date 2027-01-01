@@ -1,10 +1,11 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   CustomerOnboardingWorkflow,
   QuoteConversionWorkflow,
 } from '../../src/workflows/definitions.js';
 import { ExecutionContext } from '../../src/types/context.js';
 import { RbacPermissionContext } from '../../src/permissions/rbac.js';
+import { stubErp } from '../helpers/fake-erp.js';
 
 describe('Workflow Engine & Transaction Orchestration Suite', () => {
   const context: ExecutionContext = {
@@ -31,6 +32,14 @@ describe('Workflow Engine & Transaction Orchestration Suite', () => {
     },
     permissions: new RbacPermissionContext('Manager'),
   };
+
+  beforeEach(() => {
+    stubErp();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
 
   it('successfully completes Customer Onboarding workflow with initial quote', async () => {
     const workflow = new CustomerOnboardingWorkflow();
