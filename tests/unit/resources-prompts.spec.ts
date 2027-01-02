@@ -1,8 +1,9 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { getAllResources } from '../../src/resources/erp-resources.js';
 import { getAllPrompts } from '../../src/prompts/erp-prompts.js';
 import { ExecutionContext } from '../../src/types/context.js';
 import { RbacPermissionContext } from '../../src/permissions/rbac.js';
+import { stubErp } from '../helpers/fake-erp.js';
 
 describe('MCP Resources & Prompts Verification Suite', () => {
   const context: ExecutionContext = {
@@ -29,6 +30,14 @@ describe('MCP Resources & Prompts Verification Suite', () => {
     },
     permissions: new RbacPermissionContext('SuperAdministrator'),
   };
+
+  beforeEach(() => {
+    stubErp();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
 
   it('instantiates all resources and verifies metadata integrity', () => {
     const resources = getAllResources();

@@ -8,7 +8,13 @@
 
 [Model Context Protocol](https://modelcontextprotocol.io) (MCP) server for the [FatturaFacile](https://github.com/FatturaFacile/FatturaFacile) ERP. It lets MCP clients (for example Cursor, Windsurf and other desktop or editor clients) call the FatturaFacile API through tools, resources and prompts.
 
-> **Status: early stage.** The server starts, serves all the tools below and passes its test suite, but several services still return built-in sample data when the API call fails (see `src/services/`). Do not rely on it for real accounting data yet.
+> **Status: early stage.** The server starts, serves all the tools below and passes its test suite. When an API call made by a service fails, the error is returned (tools answer with `ERP_INTEGRATION_ERROR`), but some parts are still not real:
+>
+> - resources and tools with static content: `company://settings` (only the company id comes from the API), `company://subscriptions`, `customer://top`, `customer://inactive`, `customer://vip`, `product://top-selling`, `product://low-stock`, `quote://expiring`, `payment://reconciliation`, `dashboard://sales`, `dashboard://customers`; the file tools (`search_file`, `get_file`, `upload_file`, `download_file`, `list_files`), the contact tools (`search_contact`, `get_contact`, `create_contact`, `update_contact`, `list_contacts`), `create_company`, `get_project`, `create_project`, `update_project`, `get_task`, `create_task`, `update_task`, `complete_task`;
+> - deletes that do nothing: `delete_invoice`, `delete_quote`;
+> - updates that only read the record: `update_invoice`, `update_quote`, `update_product`, `update_service`, `update_company`.
+>
+> Do not rely on it for real accounting data yet.
 
 ## Overview
 

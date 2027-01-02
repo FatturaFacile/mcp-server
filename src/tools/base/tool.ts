@@ -9,6 +9,7 @@ import { DataSanitizer } from '../../security/sanitizer.js';
 import { ValidationError } from '../../errors/validation.js';
 import { McpProtocolError, McpErrorCode } from '../../errors/mcp.js';
 import { UnauthorizedError } from '../../errors/auth.js';
+import { isRetryableError, toToolError } from './tool-errors.js';
 
 export abstract class BaseTool<TInput = any, TOutput = unknown> implements ITool<TInput, TOutput> {
   public abstract readonly metadata: ToolMetadata;
@@ -131,61 +132,20 @@ export abstract class BaseTool<TInput = any, TOutput = unknown> implements ITool
             error: String(err),
           });
 
-          if (err instanceof UnauthorizedError) {
-            return {
-              success: false,
-              error: {
-                code: err.code,
-                message: err.message,
-                details: { requiredScope: err.requiredScope },
-              },
-            };
-          }
-
-          if (err instanceof ValidationError) {
-            return {
-              success: false,
-              error: {
-                code: err.code,
-                message: err.message,
-                details: err.validationErrors,
-              },
-            };
-          }
-
-          if (err instanceof McpProtocolError) {
-            return {
-              success: false,
-              error: {
-                code: err.code,
-                message: err.message,
-                details: err.context,
-              },
-            };
-          }
-
-          return {
-            success: false,
-            error: {
-              code: 'INTERNAL_ERROR',
-              message: err instanceof Error ? err.message : String(err),
-            },
-          };
+          return { success: false, error: toToolError(err) };
         }
       },
     );
   }
 
   private async executeWithRetry<T>(fn: () => Promise<T>, maxRetries = 3): Promise<T> {
-    let attempt = 0;
     let delay = 100;
 
-    while (attempt < maxRetries) {
+    for (let attempt = 1; attempt < maxRetries; attempt++) {
       try {
         return await fn();
       } catch (err: unknown) {
-        attempt++;
-        if (attempt >= maxRetries) {
+        if (!isRetryableError(err)) {
           throw err;
         }
         await new Promise((res) => setTimeout(res, delay));
@@ -193,6 +153,6 @@ export abstract class BaseTool<TInput = any, TOutput = unknown> implements ITool
       }
     }
 
-    throw new Error('Retry exhausted');
+    return fn();
   }
 }

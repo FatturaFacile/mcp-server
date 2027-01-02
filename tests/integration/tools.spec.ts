@@ -1,15 +1,21 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { SearchCustomerTool, CreateCustomerTool } from '../../src/tools/customers.js';
 import { CreateInvoiceTool } from '../../src/tools/invoices.js';
 import { CreateQuoteTool, ConvertQuoteToInvoiceTool } from '../../src/tools/quotes.js';
 import { RegisterPaymentTool } from '../../src/tools/payments.js';
 import { ExecutionContext } from '../../src/types/context.js';
 import { RbacPermissionContext } from '../../src/permissions/rbac.js';
+import { stubErp } from '../helpers/fake-erp.js';
 
 describe('MCP Domain Tools Execution Suite', () => {
   let context: ExecutionContext;
 
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   beforeEach(() => {
+    stubErp();
     context = {
       correlationId: crypto.randomUUID(),
       timestamp: new Date(),
